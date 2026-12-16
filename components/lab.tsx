@@ -237,11 +237,11 @@ export function ResultValuesTable({ values }: { values: LabResultValue[] }) {
         {values.map((v, i) => (
           <tr key={i} className={cx(v.flag === "critical" && "bg-danger-100/50")}>
             <Td className="font-medium">{v.analyte}</Td>
-            <Td>
+            <Td label="Value">
               <span className={cx("font-semibold", v.flag === "critical" && "text-danger")}>{v.value}</span> <span className="text-ink-muted">{v.unit}</span>
             </Td>
-            <Td className="text-ink-muted">{v.reference_range ?? "—"}</Td>
-            <Td>{v.flag ? <StatusPill status={v.flag} /> : <span className="text-ink-faint">—</span>}</Td>
+            <Td label="Reference" className="text-ink-muted">{v.reference_range ?? "—"}</Td>
+            <Td label="Flag">{v.flag ? <StatusPill status={v.flag} /> : <span className="text-ink-faint">—</span>}</Td>
           </tr>
         ))}
       </tbody>

@@ -97,13 +97,13 @@ export function VitalsTab({ patientId }: { patientId: string }) {
                       {v.version > 1 && <Badge tone="tealSoft" className="ml-1.5">Corrected</Badge>}
                     </span>
                   </Td>
-                  <Td>{v.bp_systolic && v.bp_diastolic ? `${v.bp_systolic}/${v.bp_diastolic}` : "—"}</Td>
-                  <Td>{v.pulse_bpm ?? "—"}</Td>
-                  <Td>{v.temperature_c != null ? `${v.temperature_c} °C` : "—"}</Td>
-                  <Td>{v.spo2 != null ? `${v.spo2}%` : "—"}</Td>
-                  <Td>{v.respiratory_rate ?? "—"}</Td>
-                  <Td>{v.bmi ?? "—"}</Td>
-                  <Td>{v.pain_score ?? "—"}</Td>
+                  <Td label="BP">{v.bp_systolic && v.bp_diastolic ? `${v.bp_systolic}/${v.bp_diastolic}` : "—"}</Td>
+                  <Td label="Pulse">{v.pulse_bpm ?? "—"}</Td>
+                  <Td label="Temp">{v.temperature_c != null ? `${v.temperature_c} °C` : "—"}</Td>
+                  <Td label="SpO₂">{v.spo2 != null ? `${v.spo2}%` : "—"}</Td>
+                  <Td label="Resp.">{v.respiratory_rate ?? "—"}</Td>
+                  <Td label="BMI">{v.bmi ?? "—"}</Td>
+                  <Td label="Pain">{v.pain_score ?? "—"}</Td>
                   <Td className="text-right">
                     {can("vitals:correct") && (
                       <Button size="sm" variant="ghost" onClick={() => setCorrecting(v)}>

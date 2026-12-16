@@ -23,7 +23,7 @@ export function PrescriptionsTab({ patientId }: { patientId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-44">
+        <Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="w-full sm:w-44">
           <option value="">All prescriptions</option>
           <option value="active">Active</option>
           <option value="discontinued">Discontinued</option>

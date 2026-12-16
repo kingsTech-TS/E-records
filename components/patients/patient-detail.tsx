@@ -87,12 +87,12 @@ export function PatientDetailView() {
       <Link href="/patients" className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-teal">
         <ChevronLeft className="size-3.5" /> Patients
       </Link>
-      <Card className="p-6">
-        <div className="flex flex-wrap items-start gap-5">
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-start gap-4 sm:gap-5">
           <Avatar name={patientName(p)} size="lg" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-48">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight">{patientName(p)}</h1>
+              <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{patientName(p)}</h1>
               <StatusPill status={p.status} />
             </div>
             <p className="mt-1 text-sm text-ink-muted">
@@ -100,7 +100,8 @@ export function PatientDetailView() {
             </p>
             {p.view !== "summary" && p.archived_reason && <p className="mt-1 text-xs text-ink-muted">Archived: {p.archived_reason}</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
+          {/* Phones: actions get their own full-width row instead of squeezing the name. */}
+          <div className="flex w-full flex-wrap gap-2 sm:w-auto">
             {active && can("appointments:manage") && (
               <Button variant="primary" onClick={() => setBookOpen(true)}>
                 <CalendarClock className="size-4" /> Book
@@ -335,13 +336,13 @@ function LabTab({ patient }: { patient: Patient }) {
                   <span className="block font-medium">{o.test_name}</span>
                   <span className="text-[11px] text-ink-muted">{o.test_code}</span>
                 </Td>
-                <Td>
+                <Td label="Priority">
                   <StatusPill status={o.priority} />
                 </Td>
-                <Td>
+                <Td label="Status">
                   <StatusPill status={o.status} />
                 </Td>
-                <Td>
+                <Td label="Requested">
                   {fmtDateTime(o.created_at)}
                   <span className="block text-[11px] text-ink-muted">{staff.name(o.requested_by)}</span>
                 </Td>
@@ -394,9 +395,9 @@ function AppointmentsTab({ patient }: { patient: Patient }) {
                   <Td>
                     {fmtDate(a.start_at)} <span className="text-ink-muted">· {fmtTime(a.start_at)}</span>
                   </Td>
-                  <Td>{staff.name(a.doctor_id) ?? "—"}</Td>
-                  <Td>{humanize(a.appointment_type) || "—"}</Td>
-                  <Td>
+                  <Td label="Doctor">{staff.name(a.doctor_id) ?? "—"}</Td>
+                  <Td label="Type">{humanize(a.appointment_type) || "—"}</Td>
+                  <Td label="Status">
                     <StatusPill status={a.status} />
                   </Td>
                 </tr>

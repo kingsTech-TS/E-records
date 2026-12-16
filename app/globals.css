@@ -61,6 +61,54 @@ body {
   }
 }
 
+/* ---- Tables: below md, each row becomes a card with "label: value" lines ---- */
+@media (width < 48rem) {
+  .table-stack thead {
+    display: none;
+  }
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr {
+    display: block;
+    width: 100%;
+  }
+  .table-stack tr {
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.875rem 1.25rem;
+  }
+  .table-stack tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .table-stack td:not(.hidden) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border: 0;
+    padding: 0.25rem 0;
+    text-align: right;
+    white-space: normal;
+  }
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-faint);
+    text-align: left;
+  }
+  /* The identifying cell (no label) leads the card; action cells sit on their own line. */
+  .table-stack td:not([data-label]):not(.hidden) {
+    display: block;
+    text-align: left;
+  }
+  .table-stack td:not([data-label]):first-child {
+    padding-bottom: 0.5rem;
+  }
+}
+
 /* ---- Sign-in page: ECG graph paper, heartbeat sweep, floating preview cards ---- */
 .ecg-paper {
   background-image:

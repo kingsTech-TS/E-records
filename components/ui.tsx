@@ -66,7 +66,7 @@ export function Card({ className, children, ...rest }: { className?: string; chi
 
 export function CardHeader({ title, action, subtitle }: { title: ReactNode; action?: ReactNode; subtitle?: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
+    <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5 pb-3">
       <div className="min-w-0">
         <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
@@ -261,20 +261,26 @@ export function Dialog({
         onClose();
       }}
       className={cx(
-        "m-auto max-h-[90vh] w-[calc(100%-2rem)] overflow-hidden rounded-[var(--radius-card)] bg-surface p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]",
+        "m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-hidden rounded-[var(--radius-card)] bg-surface p-0 text-ink shadow-[var(--shadow-pop)] backdrop:bg-ink/40 backdrop:backdrop-blur-[2px]",
+        // Phones: a bottom sheet, full width, so forms get the whole screen width.
+        "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none",
         wide ? "max-w-3xl" : "max-w-lg",
       )}
     >
       {open && (
-        <div className="flex max-h-[90vh] flex-col">
-          <div className="flex items-center justify-between border-b border-line px-6 py-4">
+        <div className="flex max-h-[90dvh] flex-col">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
             <h2 className="text-base font-semibold">{title}</h2>
             <button onClick={onClose} className="rounded-full p-1.5 text-ink-muted hover:bg-mist" aria-label="Close">
               <X className="size-4" />
             </button>
           </div>
-          <div className="scroll-thin overflow-y-auto px-6 py-5">{children}</div>
-          {footer && <div className="flex justify-end gap-2 border-t border-line bg-mist/50 px-6 py-3">{footer}</div>}
+          <div className="scroll-thin overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+          {footer && (
+            <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-mist/50 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+              {footer}
+            </div>
+          )}
         </div>
       )}
     </dialog>
@@ -453,10 +459,11 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: Array<
 
 // ------------------------------------------------------------------ Table helpers
 
+/** Below `md`, rows stack into cards (see `.table-stack` in globals.css); give each Td a `label`. */
 export function Table({ children }: { children: ReactNode }) {
   return (
     <div className="scroll-thin overflow-x-auto">
-      <table className="w-full text-left text-sm">{children}</table>
+      <table className="table-stack w-full text-left text-sm">{children}</table>
     </div>
   );
 }
@@ -465,8 +472,16 @@ export function Th({ children, className }: { children?: ReactNode; className?: 
   return <th className={cx("border-b border-line px-5 py-2.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase", className)}>{children}</th>;
 }
 
-export function Td({ children, className }: { children?: ReactNode; className?: string }) {
-  return <td className={cx("border-b border-line/70 px-5 py-3 align-middle", className)}>{children}</td>;
+/**
+ * `label` is the column name shown beside the value when rows stack on small screens.
+ * Leave it out for the cell that identifies the row (it becomes the card's title) and for action cells.
+ */
+export function Td({ children, className, label }: { children?: ReactNode; className?: string; label?: string }) {
+  return (
+    <td data-label={label} className={cx("border-b border-line/70 px-5 py-3 align-middle", className)}>
+      {children}
+    </td>
+  );
 }
 
 export function DefList({ items }: { items: Array<[string, ReactNode]> }) {

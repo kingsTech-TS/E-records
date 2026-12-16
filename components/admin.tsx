@@ -42,11 +42,11 @@ export function UsersAdmin() {
           </Button>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-3">
-        <Select aria-label="Role" value={role} onChange={(e) => (setRole(e.target.value), setPage(1))} className="w-44 bg-surface">
+      <div className="mb-4 grid gap-3 sm:flex sm:flex-wrap">
+        <Select aria-label="Role" value={role} onChange={(e) => (setRole(e.target.value), setPage(1))} className="w-full bg-surface sm:w-44">
           <EnumOptions values={ROLES} placeholder="All roles" />
         </Select>
-        <Select aria-label="Facility" value={facility} onChange={(e) => (setFacility(e.target.value), setPage(1))} className="w-56 bg-surface">
+        <Select aria-label="Facility" value={facility} onChange={(e) => (setFacility(e.target.value), setPage(1))} className="w-full bg-surface sm:w-56">
           <option value="">All facilities</option>
           {facilities.data?.map((f) => (
             <option key={f.id} value={f.id}>
@@ -54,7 +54,7 @@ export function UsersAdmin() {
             </option>
           ))}
         </Select>
-        <Select aria-label="Status" value={active} onChange={(e) => (setActive(e.target.value), setPage(1))} className="w-40 bg-surface">
+        <Select aria-label="Status" value={active} onChange={(e) => (setActive(e.target.value), setPage(1))} className="w-full bg-surface sm:w-40">
           <option value="">Any status</option>
           <option value="true">Active</option>
           <option value="false">Deactivated</option>
@@ -94,10 +94,10 @@ export function UsersAdmin() {
                           </div>
                         </div>
                       </Td>
-                      <Td>{humanize(u.role)}</Td>
-                      <Td>{u.facility_id ? (facilityName(u.facility_id) ?? "—") : <span className="text-ink-faint">All (admin)</span>}</Td>
-                      <Td>{fmtDateTime(u.last_login_at)}</Td>
-                      <Td>
+                      <Td label="Role">{humanize(u.role)}</Td>
+                      <Td label="Facility">{u.facility_id ? (facilityName(u.facility_id) ?? "—") : <span className="text-ink-faint">All (admin)</span>}</Td>
+                      <Td label="Last sign-in">{fmtDateTime(u.last_login_at)}</Td>
+                      <Td label="Status">
                         <div className="flex flex-wrap gap-1">
                           <Badge tone={u.is_active ? "teal" : "muted"}>{u.is_active ? "Active" : "Deactivated"}</Badge>
                           {locked && (
@@ -534,7 +534,7 @@ export function AuditAdmin() {
             <Table>
               <thead>
                 <tr>
-                  <Th>#</Th>
+                  <Th className="md:max-lg:hidden">#</Th>
                   <Th>Time</Th>
                   <Th>Action</Th>
                   <Th>Actor</Th>
@@ -546,18 +546,19 @@ export function AuditAdmin() {
                 {logs.data.data.map((e) => (
                   <Fragment key={e.id}>
                     <tr className="cursor-pointer hover:bg-teal-50/60" onClick={() => setOpen(open === e.id ? null : e.id)} aria-expanded={open === e.id}>
-                      <Td className="font-mono text-xs text-ink-muted">{e.seq}</Td>
-                      <Td className="whitespace-nowrap">{fmtDateTime(e.timestamp)}</Td>
-                      <Td className="font-mono text-xs">{e.action}</Td>
-                      <Td>
+                      <Td label="Entry" className="font-mono text-xs text-ink-muted md:max-lg:hidden">{e.seq}</Td>
+                      <Td label="Time" className="whitespace-nowrap">{fmtDateTime(e.timestamp)}</Td>
+                      <Td label="Action" className="font-mono text-xs">{e.action}</Td>
+                      <Td label="Actor">
                         {e.actor_role ? humanize(e.actor_role) : "—"}
-                        {e.actor_id && <span className="block font-mono text-[10px] text-ink-faint">{e.actor_id}</span>}
+                        {/* Long ids only where there is room; they are always in the expanded row. */}
+                        {e.actor_id && <span className="hidden font-mono text-[10px] text-ink-faint xl:block">{e.actor_id}</span>}
                       </Td>
-                      <Td>
+                      <Td label="Resource">
                         {e.resource_type ?? "—"}
-                        {e.resource_id && <span className="block max-w-48 truncate font-mono text-[10px] text-ink-faint">{e.resource_id}</span>}
+                        {e.resource_id && <span className="hidden max-w-48 truncate font-mono text-[10px] text-ink-faint xl:block">{e.resource_id}</span>}
                       </Td>
-                      <Td>
+                      <Td label="Outcome">
                         <StatusPill status={e.status} />
                       </Td>
                     </tr>
@@ -565,6 +566,8 @@ export function AuditAdmin() {
                       <tr className="bg-mist/50">
                         <td colSpan={6} className="px-5 py-4">
                           <dl className="grid gap-2 text-xs sm:grid-cols-2">
+                            {e.actor_id && <Row k="Actor ID" v={e.actor_id} mono />}
+                            {e.resource_id && <Row k="Resource ID" v={e.resource_id} mono />}
                             {e.reason && <Row k="Reason" v={e.reason} />}
                             {e.request_id && <Row k="Request ID" v={e.request_id} mono />}
                             {e.ip && <Row k="IP" v={e.ip} mono />}

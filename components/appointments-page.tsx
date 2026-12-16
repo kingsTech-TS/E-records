@@ -96,7 +96,7 @@ export function AppointmentsPage() {
           )}
         </div>
         {me?.role !== "doctor" && (
-          <Select aria-label="Doctor" value={doctor} onChange={(e) => setDoctor(e.target.value)} className="h-10 w-48 bg-surface">
+          <Select aria-label="Doctor" value={doctor} onChange={(e) => setDoctor(e.target.value)} className="h-10 w-full bg-surface sm:w-48">
             <option value="">All doctors</option>
             {staff.list.map((d) => (
               <option key={d.id} value={d.id}>
@@ -106,7 +106,7 @@ export function AppointmentsPage() {
           </Select>
         )}
         {view === "list" && (
-          <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="h-10 w-40 bg-surface">
+          <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="h-10 w-full bg-surface sm:w-40">
             <EnumOptions values={APPOINTMENT_STATUSES} placeholder="Any status" />
           </Select>
         )}
@@ -182,10 +182,10 @@ export function AppointmentsPage() {
                           {fmtTime(a.start_at)} – {fmtTime(a.end_at)}
                         </span>
                       </Td>
-                      <Td className="font-medium">{patientName(patients.get(a.patient_id))}</Td>
-                      <Td>{staff.name(a.doctor_id) ?? "—"}</Td>
-                      <Td>{humanize(a.appointment_type) || "—"}</Td>
-                      <Td>
+                      <Td label="Patient" className="font-medium">{patientName(patients.get(a.patient_id))}</Td>
+                      <Td label="Doctor">{staff.name(a.doctor_id) ?? "—"}</Td>
+                      <Td label="Type">{humanize(a.appointment_type) || "—"}</Td>
+                      <Td label="Status">
                         <StatusPill status={a.status} />
                       </Td>
                     </tr>

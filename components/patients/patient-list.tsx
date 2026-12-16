@@ -150,7 +150,7 @@ export function PatientList() {
                   <Th>Patient</Th>
                   <Th>Date of birth</Th>
                   <Th>Gender</Th>
-                  <Th className="hidden md:table-cell">Phone</Th>
+                  <Th>Phone</Th>
                   <Th>Status</Th>
                 </tr>
               </thead>
@@ -166,12 +166,12 @@ export function PatientList() {
                         </span>
                       </Link>
                     </Td>
-                    <Td>
+                    <Td label="Date of birth">
                       {fmtDate(p.date_of_birth)} <span className="text-ink-faint">· {age(p.date_of_birth)} y</span>
                     </Td>
-                    <Td>{humanize(p.gender)}</Td>
-                    <Td className="hidden md:table-cell">{"phone" in p ? p.phone ?? "—" : "—"}</Td>
-                    <Td>
+                    <Td label="Gender">{humanize(p.gender)}</Td>
+                    <Td label="Phone">{"phone" in p ? p.phone ?? "—" : "—"}</Td>
+                    <Td label="Status">
                       <StatusPill status={p.status} />
                     </Td>
                   </tr>

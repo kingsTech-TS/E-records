@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cx } from "./ui";
 
 /** Series colors drawn only from the brand palette (teal family + amber), in a fixed order. */
@@ -193,10 +193,14 @@ export function Timeline({
   const nowPct = now != null && now >= d0 && now <= d1 ? pct(now) : null;
   return (
     <div className="scroll-thin overflow-x-auto">
-      <div className="min-w-[680px]">
+      {/* At least ~3.5rem per column so hour/day labels never collide; narrower name column on phones. */}
+      <div
+        className="min-w-[calc(8rem+var(--cols)*3.25rem)] sm:min-w-[max(680px,calc(13rem+var(--cols)*3.5rem))]"
+        style={{ "--cols": columns.length } as CSSProperties}
+      >
         {/* header */}
         <div className="flex">
-          <div className="w-52 shrink-0" />
+          <div className="w-32 shrink-0 sm:w-52" />
           <div className="relative flex flex-1">
             {columns.map((c, i) => (
               <div key={i} className="flex-1 pb-3 text-center">
@@ -208,7 +212,7 @@ export function Timeline({
         </div>
         {/* body */}
         <div className="relative flex flex-col gap-3">
-          <div className="pointer-events-none absolute inset-y-0 right-0 left-52 flex">
+          <div className="pointer-events-none absolute inset-y-0 right-0 left-32 flex sm:left-52">
             {columns.map((_, i) => (
               <div key={i} className="flex-1 border-l border-dashed border-line first:border-l-0" />
             ))}
@@ -217,7 +221,7 @@ export function Timeline({
           {rows.length === 0 && empty}
           {rows.map((row, ri) => (
             <div key={row.key} className="flex items-center">
-              <div className="w-52 shrink-0 pr-4">
+              <div className="w-32 shrink-0 pr-2 sm:w-52 sm:pr-4">
                 <div className="flex items-center gap-2.5 rounded-full bg-surface py-1.5 pr-3 pl-1.5 shadow-[var(--shadow-card)]">
                   <span
                     className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
@@ -229,7 +233,7 @@ export function Timeline({
                     <p className="truncate text-[11px] font-semibold tracking-wide text-ink uppercase">{row.title}</p>
                     {row.subtitle && <p className="truncate text-[10px] text-ink-muted">{row.subtitle}</p>}
                   </div>
-                  {row.badge}
+                  {row.badge && <span className="hidden sm:inline-flex">{row.badge}</span>}
                 </div>
               </div>
               <div className="relative h-11 flex-1">
@@ -294,9 +298,9 @@ export function Board({
   columns: Array<{ key: string; title: string; count?: number; children: ReactNode; accent?: string }>;
 }) {
   return (
-    <div className="scroll-thin grid auto-cols-[minmax(250px,1fr)] grid-flow-col gap-4 overflow-x-auto pb-2">
+    <div className="scroll-thin grid snap-x snap-mandatory auto-cols-[85%] grid-flow-col gap-4 overflow-x-auto pb-2 sm:snap-none sm:auto-cols-[minmax(250px,1fr)]">
       {columns.map((c) => (
-        <section key={c.key} aria-label={c.title} className="flex min-w-0 flex-col">
+        <section key={c.key} aria-label={c.title} className="flex min-w-0 snap-start flex-col">
           <h3 className="mb-3 flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.14em] text-ink uppercase">
             {c.accent && <span className="size-2 rounded-full" style={{ background: c.accent }} />}
             {c.title}
