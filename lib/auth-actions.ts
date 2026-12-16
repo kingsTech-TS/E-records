@@ -1,9 +1,9 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers as requestHeaders } from "next/headers";
 import { redirect } from "next/navigation";
-import { apiUrl } from "./env";
-import { clearSession, readSession, safeNextPath, writeSession, type TokenPair } from "./session";
+import { apiUrl, backendSignal, isTimeout } from "./env";
+import { clearSession, clientHeaders, readSession, safeNextPath, writeSession, type TokenPair } from "./session";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string>; ok?: boolean; message?: string };
 
@@ -14,7 +14,8 @@ type Envelope<T> = {
 };
 
 async function call<T>(path: string, init: { body?: unknown; token?: string | null; method?: string }) {
-  const headers: Record<string, string> = { accept: "application/json" };
+  // Forward the browser's IP and user agent so per-client rate limits and the audit log stay accurate.
+  const headers: Record<string, string> = { ...clientHeaders(await requestHeaders()), accept: "application/json" };
   if (init.body !== undefined) headers["content-type"] = "application/json";
   if (init.token) headers.authorization = `Bearer ${init.token}`;
   try {
@@ -23,12 +24,24 @@ async function call<T>(path: string, init: { body?: unknown; token?: string | nu
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       cache: "no-store",
+      redirect: "manual",
+      signal: backendSignal(),
     });
     const body = (await res.json().catch(() => null)) as Envelope<T> | null;
     return { status: res.status, body };
-  } catch {
-    return { status: 0, body: null };
+  } catch (e) {
+    return { status: isTimeout(e) ? 504 : 0, body: null };
   }
+}
+
+const UNAVAILABLE = "The records server is unavailable right now. It may be starting up, so please try again in a minute.";
+
+/**
+ * True when the failure is on the server side (unreachable, timed out, 5xx, a redirect, or a reply
+ * that is not our JSON envelope, such as a hosting error page), not an answer about the user's input.
+ */
+function serverProblem(status: number, body: Envelope<unknown> | null): boolean {
+  return status === 0 || status >= 500 || (status >= 300 && status < 400) || (status !== 200 && !body?.error);
 }
 
 function fieldErrorsOf(details: unknown): Record<string, string> {
@@ -55,8 +68,8 @@ export async function loginAction(_prev: FormState, form: FormData): Promise<For
   if (!username || !password) return { error: "Enter your username and password." };
 
   const { status, body } = await call<TokenPair>("/auth/login", { body: { username, password } });
-  if (status === 0) return { error: "Cannot reach the records server. Is the backend running?" };
   if (status === 429) return { error: "Too many sign-in attempts. Please wait a few minutes and try again." };
+  if (serverProblem(status, body)) return { error: UNAVAILABLE };
   if (status !== 200 || !body?.data) {
     // Deliberately generic: the backend does not reveal whether the user exists or is locked.
     return { error: "Invalid username or password." };
@@ -102,6 +115,7 @@ export async function changePasswordAction(_prev: FormState, form: FormData): Pr
     redirect("/login?signedOut=password");
   }
   if (status === 401) return { error: "Your session has expired. Please sign in again." };
+  if (serverProblem(status, body)) return { error: UNAVAILABLE };
   const err = body?.error;
   if (err?.code === "INVALID_CURRENT_PASSWORD") return { fieldErrors: { current_password: err.message } };
   const fe = fieldErrorsOf(err?.details);
@@ -112,9 +126,9 @@ export async function changePasswordAction(_prev: FormState, form: FormData): Pr
 export async function requestResetAction(_prev: FormState, form: FormData): Promise<FormState> {
   const username = str(form, "username").trim();
   if (!username) return { fieldErrors: { username: "Enter your username." } };
-  const { status } = await call("/auth/password-reset/request", { body: { username } });
+  const { status, body } = await call("/auth/password-reset/request", { body: { username } });
   if (status === 429) return { error: "Too many requests. Please wait and try again." };
-  if (status === 0) return { error: "Cannot reach the records server." };
+  if (serverProblem(status, body)) return { error: UNAVAILABLE };
   // Always the same answer (prevents account enumeration).
   return {
     ok: true,
@@ -131,6 +145,7 @@ export async function confirmResetAction(_prev: FormState, form: FormData): Prom
   const { status, body } = await call("/auth/password-reset/confirm", { body: { token, new_password } });
   if (status === 200) redirect("/login?signedOut=reset");
   if (status === 429) return { error: "Too many requests. Please wait and try again." };
+  if (serverProblem(status, body)) return { error: UNAVAILABLE };
   const err = body?.error;
   const fe = fieldErrorsOf(err?.details);
   if (Object.keys(fe).length) return { fieldErrors: fe };

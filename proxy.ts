@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { clearSession, COOKIE, readSession, refreshTokensOnce, writeSession } from "@/lib/session";
+import { clearSession, clientHeaders, COOKIE, readSession, refreshTokensOnce, writeSession } from "@/lib/session";
 
 /**
  * Route guard + proactive token refresh (Next 16 `proxy`, formerly middleware).
@@ -33,8 +33,13 @@ export async function proxy(request: NextRequest) {
   if (!session.refresh) return toLogin();
   if (session.accessFresh) return NextResponse.next();
 
-  const pair = await refreshTokensOnce(session.refresh);
-  if (!pair) return toLogin();
+  const result = await refreshTokensOnce(session.refresh, clientHeaders(request.headers));
+  if (!result.ok) {
+    // Only a rejected token ends the session. If the backend is just unavailable, render the page
+    // anyway: its API calls will retry the refresh and show a "server unavailable" message.
+    return result.reason === "rejected" ? toLogin() : NextResponse.next();
+  }
+  const pair = result.pair;
 
   // Make the new tokens visible to this request's render and to the browser.
   request.cookies.set(COOKIE.access, pair.access_token);
@@ -46,5 +51,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|apple-icon$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!api|\\.well-known|_next/static|_next/image|favicon.ico|apple-icon$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

@@ -20,21 +20,25 @@ export type RequestOptions = {
   signal?: AbortSignal;
 };
 
-let refreshing: Promise<boolean> | null = null;
+/** "rejected" means the session is over; "unavailable" means try again later (backend asleep or down). */
+export type RefreshOutcome = "ok" | "rejected" | "unavailable";
 
-async function doRefresh(): Promise<boolean> {
-  const run = async () => {
+let refreshing: Promise<RefreshOutcome> | null = null;
+
+async function doRefresh(): Promise<RefreshOutcome> {
+  const run = async (): Promise<RefreshOutcome> => {
     const res = await fetch("/api/auth/refresh", { method: "POST", credentials: "same-origin" });
-    return res.ok;
+    if (res.ok) return "ok";
+    return res.status === 401 || res.status === 403 ? "rejected" : "unavailable";
   };
   const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
   return locks ? locks.request("semr-token-refresh", run) : run();
 }
 
-export function refreshSession(): Promise<boolean> {
+export function refreshSession(): Promise<RefreshOutcome> {
   if (!refreshing) {
     refreshing = doRefresh()
-      .catch(() => false)
+      .catch((): RefreshOutcome => "unavailable")
       .finally(() => {
         refreshing = null;
       });
@@ -74,10 +78,18 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
   try {
     res = await send(path, opts);
     if (res.status === 401) {
-      if (await refreshSession()) res = await send(path, opts);
+      const outcome = await refreshSession();
+      if (outcome === "ok") res = await send(path, opts);
+      else if (outcome === "unavailable") {
+        // Keep the user signed in: the session may be fine once the server answers again.
+        throw new ApiError(503, {
+          code: "BACKEND_UNAVAILABLE",
+          message: "The records server is unavailable right now. It may be starting up, so please try again in a minute.",
+        });
+      }
     }
   } catch (e) {
-    if ((e as Error)?.name === "AbortError") throw e;
+    if ((e as Error)?.name === "AbortError" || e instanceof ApiError) throw e;
     throw new ApiError(0, null);
   }
   if (res.status === 401) {

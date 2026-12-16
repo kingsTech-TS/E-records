@@ -27,9 +27,9 @@ The UI hides what a role can't use, and the backend enforces every permission re
 
 ## Getting started
 
-### 1. Start the backend
+### 1. Choose a backend
 
-From `../E-records-BD`:
+The deployed backend runs on Render at `https://e-records-bd.onrender.com`. To run one locally instead, from `../E-records-BD`:
 
 ```bash
 uvicorn app.main:create_app --factory --port 8000
@@ -40,10 +40,12 @@ uvicorn app.main:create_app --factory --port 8000
 The backend base URL lives in `.env`. Copy `.env.example` if you don't have one yet:
 
 ```bash
-API_BASE_URL=http://localhost:8000
+API_BASE_URL=https://e-records-bd.onrender.com   # deployed backend
+# API_BASE_URL=http://localhost:8000              # local backend
 ```
 
-`API_BASE_URL` is read only on the server (`lib/env.ts`). The browser never calls the backend directly. It goes through this app's `/api/backend/*` pass-through, and the tokens stay in httpOnly cookies.
+- `API_BASE_URL` is read only on the server (`lib/env.ts`). The browser never calls the backend directly. It goes through this app's `/api/backend/*` pass-through, and the tokens stay in httpOnly cookies.
+- The app refuses to start with a plain `http://` URL unless the backend is on `localhost`.
 
 ### 3. Install and run
 
@@ -65,6 +67,27 @@ Seed the backend with synthetic data (`scripts/seed_synthetic.py` in the backend
 | `demo_nurse` | Nurse |
 | `demo_lab_technician` | Lab technician |
 | `demo_receptionist` | Receptionist |
+
+---
+
+## Deployed backend (Render)
+
+The backend's Render service needs these environment variables for this frontend to work:
+
+| Variable | Value | Why |
+| --- | --- | --- |
+| `ALLOWED_HOSTS` | `e-records-bd.onrender.com` | The backend rejects any other `Host` header with `400 Invalid host header` |
+| `CORS_ORIGINS` | Can stay empty | Browsers never call the backend directly, only this app's server does |
+
+The start command must keep `--proxy-headers --forwarded-allow-ips="*"` (see the backend README). Together with the `X-Forwarded-For` header this app sends, that lets the backend rate-limit and audit each real user instead of treating all traffic as coming from one server.
+
+Render's free tier puts the service to sleep when idle, and the first request can take up to a minute. The app waits up to 70 seconds per call. If the server still doesn't answer, it shows "The records server is unavailable right now" and keeps the user signed in, and pages retry by themselves.
+
+To check the backend is reachable:
+
+```bash
+curl https://e-records-bd.onrender.com/health
+```
 
 ---
 
@@ -151,5 +174,9 @@ e2e/                      Playwright smoke tests
 
 - Tokens live in httpOnly, SameSite=Lax cookies, which are also Secure in production. JavaScript never sees them.
 - Refreshes are single-flight on the server and coordinated across browser tabs. This stops two tabs from reusing a refresh token, which would make the backend revoke the session.
-- The pass-through checks the request's Origin, rejects malformed paths, and never forwards `auth/*` routes except `auth/me`.
+- The pass-through checks the request's Origin, rejects malformed paths, and never forwards `auth/*` routes except `auth/me`. It never relays redirects from the backend.
+- The backend URL must be HTTPS (except on `localhost`) and must not contain credentials.
+- Every backend call has a 70-second timeout.
+- A refresh that fails because the backend is down or slow keeps the session. Only a refresh token the backend rejects signs the user out.
+- Each backend call carries the user's IP (`X-Forwarded-For`) and browser (`User-Agent`), so rate limits and the audit log apply per user. The IP is the right-most `X-Forwarded-For` entry, the one the hosting proxy adds, so deploy this app behind a proxy that sets that header (Vercel, Render and most hosts do).
 - Changing a password signs the user out everywhere and clears their cookies on the server.

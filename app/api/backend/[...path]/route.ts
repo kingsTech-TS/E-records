@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiUrl } from "@/lib/env";
-import { COOKIE, isSameOrigin } from "@/lib/session";
+import { apiUrl, backendSignal, isTimeout } from "@/lib/env";
+import { clientHeaders, COOKIE, isSameOrigin } from "@/lib/session";
 
 /**
  * Authenticated pass-through to the FastAPI backend: /api/backend/<path> → {API_BASE_URL}/api/v1/<path>.
@@ -28,7 +28,7 @@ async function forward(request: NextRequest, ctx: RouteContext<"/api/backend/[..
   const token = request.cookies.get(COOKIE.access)?.value;
   if (!token) return error(401, "UNAUTHORIZED", "Authentication required.");
 
-  const headers = new Headers({ authorization: `Bearer ${token}`, accept: "application/json" });
+  const headers = new Headers({ ...clientHeaders(request.headers), authorization: `Bearer ${token}`, accept: "application/json" });
   const contentType = request.headers.get("content-type");
   if (contentType) headers.set("content-type", contentType); // keeps the multipart boundary
 
@@ -41,9 +41,17 @@ async function forward(request: NextRequest, ctx: RouteContext<"/api/backend/[..
       body: hasBody ? await request.arrayBuffer() : undefined,
       cache: "no-store",
       redirect: "manual",
+      signal: backendSignal(),
     });
-  } catch {
+  } catch (e) {
+    if (isTimeout(e)) {
+      return error(504, "BACKEND_TIMEOUT", "The records server took too long to respond. It may be starting up; try again shortly.");
+    }
     return error(502, "BACKEND_UNREACHABLE", "Cannot reach the records server.");
+  }
+  // Never relay a redirect: it could point the browser somewhere other than this app.
+  if (upstream.status >= 300 && upstream.status < 400) {
+    return error(502, "BACKEND_REDIRECT", "The records server returned an unexpected redirect.");
   }
 
   const out = new NextResponse(upstream.body, { status: upstream.status });

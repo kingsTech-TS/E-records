@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clearSession, isSameOrigin, readSession, refreshTokensOnce, writeSession } from "@/lib/session";
+import { clearSession, clientHeaders, isSameOrigin, readSession, refreshTokensOnce, writeSession } from "@/lib/session";
 
 /**
  * Called by the browser (lib/api/client.ts) after a 401. Rotation is idempotent from the client's
@@ -17,13 +17,17 @@ export async function POST(request: NextRequest) {
   if (!session.refresh) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
-  const pair = await refreshTokensOnce(session.refresh);
-  if (!pair) {
+  const result = await refreshTokensOnce(session.refresh, clientHeaders(request.headers));
+  if (!result.ok && result.reason === "unavailable") {
+    // Keep the cookies: the session may still be valid once the backend answers again.
+    return NextResponse.json({ ok: false, reason: "unavailable" }, { status: 503, headers: { "cache-control": "no-store" } });
+  }
+  if (!result.ok) {
     const res = NextResponse.json({ ok: false }, { status: 401 });
     clearSession(res.cookies);
     return res;
   }
   const res = NextResponse.json({ ok: true, rotated: true }, { headers: { "cache-control": "no-store" } });
-  writeSession(res.cookies, pair);
+  writeSession(res.cookies, result.pair);
   return res;
 }

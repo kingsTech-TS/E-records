@@ -40,7 +40,7 @@ function PreviewCard({ tilt, delay, children }: { tilt: string; delay: string; c
 
 function BrandPanel() {
   return (
-    <section className="ecg-paper relative hidden flex-col justify-between overflow-hidden bg-teal-800 p-12 text-white lg:flex xl:p-16">
+    <section className="ecg-paper relative hidden flex-col justify-between gap-10 overflow-hidden bg-teal-800 p-12 text-white lg:flex xl:p-16">
       <div className="pointer-events-none absolute -top-40 -right-40 size-[28rem] rounded-full bg-teal/60 blur-3xl" aria-hidden />
       <div className="pointer-events-none absolute -bottom-48 -left-24 size-[26rem] rounded-full bg-amber/15 blur-3xl" aria-hidden />
 
@@ -67,7 +67,7 @@ function BrandPanel() {
           Appointments, vitals, prescriptions and lab results, shared securely across your care team.
         </p>
 
-        <EcgTrace className="-mx-12 my-8 h-24 w-[calc(100%+6rem)] text-white xl:-mx-16 xl:w-[calc(100%+8rem)]" />
+        <EcgTrace className="-mx-12 my-6 h-20 w-[calc(100%+6rem)] text-white xl:-mx-16 xl:w-[calc(100%+8rem)]" />
 
         <div className="grid grid-cols-3 gap-4">
           <PreviewCard tilt="-2deg" delay="0s">
